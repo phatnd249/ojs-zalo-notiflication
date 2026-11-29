@@ -11,9 +11,17 @@
 			<i class="fa fa-cogs"></i> Cấu hình API Zalo
 		</h3>
 		<p style="color: #555; margin: 0 0 12px; font-size: 0.9em;">
-			Nhập Bot ID và API Key do đơn vị cung cấp gateway cấp.
+			Nhập thông tin kết nối Gateway, Bot ID và API Key do đơn vị cung cấp cấp.
 		</p>
 		
+		<div style="margin-bottom: 15px;">
+			<label for="apiUrl" style="display:block; font-weight: 600; margin-bottom: 5px;">Đường dẫn API Gateway (Gateway URL):</label>
+			<input type="text" name="apiUrl" id="apiUrl" value="{$apiUrl|escape}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" placeholder="Mặc định: https://sms-service.share4happy.com" />
+			<p style="color: #666; margin: 4px 0 0; font-size: 0.85em;">
+				Tên miền cổng API gửi tin Zalo (mặc định: <code>https://sms-service.share4happy.com</code>). Để trống để sử dụng máy chủ mặc định.
+			</p>
+		</div>
+
 		<div style="margin-bottom: 15px;">
 			<label style="display:block; font-weight: 600; margin-bottom: 5px;">Bot ID:</label>
 			<input type="text" name="botId" id="botId" value="{$botId|escape}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" placeholder="VD: 6393437175249673998" />

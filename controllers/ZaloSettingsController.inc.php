@@ -36,6 +36,7 @@ class ZaloSettingsController
         $saveUrl = $plugin->getManageUrl($request, 'saveApiSettings');
 
         $botId = $plugin->getSetting($contextId, 'botId');
+        $apiUrl = trim((string) ($plugin->getSetting($contextId, 'apiUrl') ?? ''));
         $savedApiKey = trim((string) ($plugin->getSetting($contextId, 'apiKey') ?? ''));
         $logRetentionDays = (int) ($plugin->getSetting($contextId, 'logRetentionDays') ?: 90);
         if ($logRetentionDays <= 0) {
@@ -73,6 +74,7 @@ class ZaloSettingsController
         $templateMgr = TemplateManager::getManager($request);
         $templateMgr->assign([
             'botId' => $botId,
+            'apiUrl' => $apiUrl,
             'apiKeyConfigured' => $savedApiKey !== '',
             'logRetentionDays' => $logRetentionDays,
             'outboxRetentionDays' => $outboxRetentionDays,
@@ -153,6 +155,7 @@ class ZaloSettingsController
         }
 
         $botId = trim($request->getUserVar('botId') ?? '');
+        $apiUrl = trim($request->getUserVar('apiUrl') ?? '');
         $apiKey = trim($request->getUserVar('apiKey') ?? '');
         $clearApiKey = (bool) $request->getUserVar('clearApiKey');
         $logRetentionDays = max(1, min(730, (int) ($request->getUserVar('logRetentionDays') ?: 90)));
@@ -160,6 +163,7 @@ class ZaloSettingsController
         $queueFirstMode = (bool) $request->getUserVar('queueFirstMode');
 
         $plugin->updateSetting($contextId, 'botId', $botId);
+        $plugin->updateSetting($contextId, 'apiUrl', $apiUrl);
         if ($clearApiKey) {
             $plugin->updateSetting($contextId, 'apiKey', '');
         } elseif ($apiKey !== '') {

@@ -9,7 +9,7 @@ Plugin tích hợp thông báo Zalo tự động cho hệ thống **Open Journal
 - **Phiên bản:** `1.5.1.0`
 - **Nền tảng:** OJS 3.3.x (PHP 7.4, 8.0, 8.1)
 - **Loại plugin:** Generic Plugin
-- **Zalo Gateway:** `https://sms-service.talab.io.vn`
+- **Zalo Gateway:** `https://sms-service.share4happy.com`
 - **Liên hệ cấp Bot ID & API Key:** `+84812305046` (Zalo/Hotline)
 
 ---
@@ -17,7 +17,7 @@ Plugin tích hợp thông báo Zalo tự động cho hệ thống **Open Journal
 ## 🚀 Tính năng chính
 - **Thông báo sự kiện biên tập tự động:** Gửi tin Zalo ngay khi có bài nộp mới, ra quyết định biên tập, mời phản biện, phản biện nộp đánh giá, xuất bản hoặc hủy xuất bản bài báo.
 - **Tích hợp đồng bộ 6 tab tại `Settings → Website`:**
-  1. `Cấu hình Zalo API`: Nhập Bot ID & API Key do gateway cấp.
+  1. `Cấu hình Zalo API`: Nhập Gateway URL, Bot ID & API Key do gateway cấp.
   2. `Cài đặt Nhóm Zalo`: Quản lý danh sách nhận tin theo nhóm (Tổng biên tập, Thư ký...).
   3. `Mẫu tin Zalo`: Soạn thảo và tùy biến mẫu tin gửi cho BTV, Phản biện viên, Tác giả.
   4. `Zalo Activity Log`: Giám sát nhật ký hoạt động với thanh KPI ngang tinh gọn.
@@ -36,11 +36,11 @@ Plugin tích hợp thông báo Zalo tự động cho hệ thống **Open Journal
 | PHP | 7.4 / 8.0 / 8.1 |
 | PHP Extensions | `curl`, `json`, `mbstring`, `openssl` |
 | Database | MySQL 5.7+ hoặc MariaDB 10.3+ |
-| Mạng | Outbound HTTPS (port 443) đến `sms-service.talab.io.vn` |
+| Mạng | Outbound HTTPS (port 443) đến `sms-service.share4happy.com` |
 
 Kiểm tra kết nối mạng:
 ```bash
-curl -I https://sms-service.talab.io.vn
+curl -I https://sms-service.share4happy.com
 # Trả về HTTP 200/404/405 = OK | Timeout = Firewall chặn port 443
 ```
 

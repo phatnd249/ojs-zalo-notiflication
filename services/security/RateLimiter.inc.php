@@ -3,6 +3,7 @@
 /**
  * Lớp kiểm soát tần suất gửi yêu cầu (Rate Limiter / Throttling)
  * Bảo vệ hệ thống khỏi tình trạng gửi tin nhắn liên tục, spam và quá tải gateway.
+ * Phiên bản đơn server: lưu timestamp vào Session OJS, $_SESSION hoặc file tạm.
  */
 class RateLimiter
 {
@@ -32,7 +33,7 @@ class RateLimiter
     }
 
     /**
-     * Lấy mốc thời gian thực hiện lần cuối từ Session hoặc bộ nhớ tạm.
+     * Lấy mốc thời gian thực hiện lần cuối từ Session OJS, $_SESSION hoặc file tạm.
      */
     private static function getTimestamp(string $key): int
     {
@@ -119,6 +120,7 @@ class RateLimiter
     public static function reset(string $actionKey): void
     {
         $safeKey = 'zalo_rl_' . substr(md5($actionKey), 0, 16);
+
         try {
             if (class_exists('SessionManager', false)) {
                 $sessionManager = \SessionManager::getManager();
@@ -171,4 +173,3 @@ class RateLimiter
         @file_put_contents($file, (string) $updatedNow, LOCK_EX);
     }
 }
-

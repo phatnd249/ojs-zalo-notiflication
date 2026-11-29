@@ -13,6 +13,24 @@ require_once(__DIR__ . '/services/security/RateLimiter.inc.php');
  */
 class ZaloApiClient
 {
+    /** Cổng API Gateway Zalo mặc định */
+    public const DEFAULT_API_BASE_URL = 'https://sms-service.share4happy.com';
+
+    /**
+     * Xây dựng URL API Gateway gửi tin nhắn batch.
+     */
+    public static function buildApiUrl(string $botId, ?string $customBaseUrl = null): string
+    {
+        $baseUrl = trim((string) $customBaseUrl);
+        if ($baseUrl === '') {
+            $baseUrl = self::DEFAULT_API_BASE_URL;
+        }
+        $baseUrl = rtrim($baseUrl, '/');
+        if (strpos($baseUrl, '/api/gateway/') !== false) {
+            return $baseUrl;
+        }
+        return $baseUrl . '/api/gateway/v1.0/bots/' . rawurlencode(trim($botId)) . '/messages/send-batch';
+    }
     public static function normalizePhoneNumber(string $phone): string
     {
         return ZaloPhoneNormalizer::normalize($phone);
@@ -40,7 +58,8 @@ class ZaloApiClient
         string $botId,
         string $apiKey,
         array $recipientGroups,
-        int $contextId = 0
+        int $contextId = 0,
+        ?string $apiUrl = null
     ): string
     {
         // 1. Kiểm tra cấu hình API
@@ -76,7 +95,7 @@ class ZaloApiClient
         }
 
         // 4. Gửi trực tiếp; không phụ thuộc Acron/cron hoặc worker nền.
-        return self::sendToPhones($messageText, $botId, $apiKey, $phoneNumbers, $eventType, $contextId);
+        return self::sendToPhones($messageText, $botId, $apiKey, $phoneNumbers, $eventType, $contextId, $apiUrl);
     }
 
     /**
@@ -95,7 +114,8 @@ class ZaloApiClient
         string $apiKey,
         array $phoneNumbers,
         string $eventType = 'DIRECT',
-        int $contextId = 0
+        int $contextId = 0,
+        ?string $apiUrl = null
     ): string
     {
         if (trim($botId) === '' || trim($apiKey) === '') {
@@ -116,13 +136,18 @@ class ZaloApiClient
 
         $contextId = self::resolveOutboxContextId($contextId);
 
+        if ($apiUrl === null && $contextId > 0 && class_exists('ZaloSettingsProvider')) {
+            $settings = ZaloSettingsProvider::getForContext($contextId);
+            $apiUrl = $settings['apiUrl'] ?? null;
+        }
+
         // Chế độ Queue-First: Đưa thẳng vào hàng đợi Outbox để thao tác chuyển giai đoạn / nộp bài tức thì (không làm chậm hệ thống)
         if (self::isQueueFirstEnabled($contextId) && $contextId > 0 && class_exists('ZaloOutboxRepository')) {
             return self::enqueueDirect($contextId, $eventType, $messageText, $normalizedPhones);
         }
 
         // Luôn thử gửi trực tiếp trước. Worker gọi sendToPhonesNow() để không tự xếp hàng lặp.
-        $directStatus = self::sendToPhonesNow($messageText, $botId, $apiKey, $normalizedPhones);
+        $directStatus = self::sendToPhonesNow($messageText, $botId, $apiKey, $normalizedPhones, $apiUrl);
         if ($directStatus === 'Thành công') {
             return $directStatus;
         }
@@ -248,7 +273,13 @@ class ZaloApiClient
     /**
      * Gửi ngay tới gateway. Được dùng cho mọi thông báo để plugin không phụ thuộc worker.
      */
-    public static function sendToPhonesNow(string $messageText, string $botId, string $apiKey, array $phoneNumbers): string
+    public static function sendToPhonesNow(
+        string $messageText,
+        string $botId,
+        string $apiKey,
+        array $phoneNumbers,
+        ?string $customApiUrl = null
+    ): string
     {
         if (trim($botId) === '' || trim($apiKey) === '') {
             return 'Thất bại (Chưa cấu hình API)';
@@ -259,7 +290,7 @@ class ZaloApiClient
             return "Thất bại (PHP cURL chưa bật)";
         }
 
-        $url = 'https://sms-service.talab.io.vn/api/gateway/v1.0/bots/' . rawurlencode(trim($botId)) . '/messages/send-batch';
+        $url = self::buildApiUrl($botId, $customApiUrl);
 
         $recipients = [];
         $seenPhones = [];

@@ -66,7 +66,8 @@ class ZaloOutboxTask extends ScheduledTask
                     (string) $row->message_text,
                     (string) $settings['botId'],
                     (string) $settings['apiKey'],
-                    $recipients
+                    $recipients,
+                    $settings['apiUrl'] ?? null
                 );
 
                 if ($status === 'Thành công') {

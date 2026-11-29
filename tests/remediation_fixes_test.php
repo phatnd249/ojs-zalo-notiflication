@@ -104,4 +104,21 @@ if ($reviewerLogPos === false
     failRemediationTest('Nhánh reviewer chưa ghi log với $reviewerUniqueKey nên dedupe không hoạt động.');
 }
 
+// 14. Kiểm tra domain mặc định Zalo Gateway là https://sms-service.share4happy.com và cấu hình tùy chọn URL Gateway
+require_once dirname(__DIR__) . '/ZaloApiClient.inc.php';
+$defaultUrl = ZaloApiClient::buildApiUrl('6393437175249673998');
+if ($defaultUrl !== 'https://sms-service.share4happy.com/api/gateway/v1.0/bots/6393437175249673998/messages/send-batch') {
+    failRemediationTest("URL API mặc định không chính xác: {$defaultUrl}");
+}
+$customUrl = ZaloApiClient::buildApiUrl('12345', 'https://custom-gateway.share4happy.com');
+if ($customUrl !== 'https://custom-gateway.share4happy.com/api/gateway/v1.0/bots/12345/messages/send-batch') {
+    failRemediationTest("URL API tùy chỉnh không chính xác: {$customUrl}");
+}
+if (strpos($apiFormSource, 'name="apiUrl"') === false) {
+    failRemediationTest('apiSettingsForm.tpl thiếu trường cấu hình apiUrl.');
+}
+if (strpos($settingsControllerSource, "'apiUrl' => \$apiUrl") === false) {
+    failRemediationTest('ZaloSettingsController chưa truyền apiUrl vào template.');
+}
+
 echo "Remediation verification tests passed.\n";

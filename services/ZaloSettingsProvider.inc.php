@@ -10,6 +10,7 @@ class ZaloSettingsProvider
         $pluginSettingsDao = \DAORegistry::getDAO('PluginSettingsDAO');
         $botId = trim((string) $pluginSettingsDao->getSetting($contextId, self::PLUGIN_NAME, 'botId'));
         $apiKey = trim((string) $pluginSettingsDao->getSetting($contextId, self::PLUGIN_NAME, 'apiKey'));
+        $apiUrl = trim((string) $pluginSettingsDao->getSetting($contextId, self::PLUGIN_NAME, 'apiUrl'));
         $groupsJson = $pluginSettingsDao->getSetting($contextId, self::PLUGIN_NAME, 'recipientGroups');
         $groups = $groupsJson ? json_decode((string) $groupsJson, true) : [];
 
@@ -28,6 +29,7 @@ class ZaloSettingsProvider
         return [
             'botId' => $botId,
             'apiKey' => $apiKey,
+            'apiUrl' => $apiUrl,
             'recipientGroups' => $groups,
             'reviewReminderBeforeDays' => $beforeDays,
             'reviewReminderOnDueDate' => ($onDueDate === null) ? true : (bool) $onDueDate,

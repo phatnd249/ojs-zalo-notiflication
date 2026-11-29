@@ -3,6 +3,8 @@
 /**
  * Gom các hook chạy trước khi OJS ghi database và chỉ phát thông báo
  * ở cuối request sau khi tải lại, xác minh trạng thái đã được lưu.
+ * Các thông báo thất bại trong flush được ghi nhận vào ActivityLogger
+ * để admin có thể theo dõi, không bị thất bại lặng lẽ.
  */
 class PostSaveNotificationDispatcher
 {
@@ -10,6 +12,14 @@ class PostSaveNotificationDispatcher
     private static $registered = false;
     private static $flushing = false;
     private static $plugin = null;
+
+    /** Thống kê kết quả flush lần gần nhất. */
+    private static $flushStats = [
+        'total' => 0,
+        'success' => 0,
+        'failed' => 0,
+        'errors' => [],
+    ];
 
     public static function deferSubmissionEdit($plugin, $newSubmission, $oldSubmission): void
     {
@@ -164,6 +174,10 @@ class PostSaveNotificationDispatcher
         });
     }
 
+    /**
+     * Thực thi tất cả callback đã được hoãn (thường gọi trong shutdown function).
+     * Ghi nhận thành công/thất bại vào $flushStats và ActivityLogger.
+     */
     public static function flush(): void
     {
         if (self::$flushing || empty(self::$callbacks)) {
@@ -172,6 +186,15 @@ class PostSaveNotificationDispatcher
         self::$flushing = true;
         $callbacks = self::$callbacks;
         self::$callbacks = [];
+
+        // Reset stats cho lần flush này
+        self::$flushStats = [
+            'total' => count($callbacks),
+            'success' => 0,
+            'failed' => 0,
+            'errors' => [],
+        ];
+
         if (self::$plugin) {
             StageChangeHandler::setPlugin(self::$plugin);
         }
@@ -183,17 +206,104 @@ class PostSaveNotificationDispatcher
         if (function_exists('fastcgi_finish_request')) {
             fastcgi_finish_request();
         }
-        foreach ($callbacks as $callback) {
+
+        foreach ($callbacks as $key => $callback) {
             try {
                 $callback();
+                self::$flushStats['success']++;
             } catch (\Throwable $e) {
-                self::debug('Lỗi dispatcher hậu lưu: ' . $e->getMessage());
+                self::$flushStats['failed']++;
+                self::$flushStats['errors'][] = [
+                    'key' => $key,
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                ];
+                self::debug('Lỗi dispatcher hậu lưu [' . $key . ']: ' . $e->getMessage());
                 if (class_exists('ActivityLogger')) {
-                    ActivityLogger::logError('DispatcherFlush', 'Lỗi dispatcher hậu lưu: ' . $e->getMessage(), 0, $e);
+                    ActivityLogger::logError('DispatcherFlush', 'Lỗi callback hậu lưu [' . $key . ']: ' . $e->getMessage(), 0, $e);
                 }
             }
         }
+
+        // Ghi tóm tắt flush vào debug log
+        self::debug(
+            sprintf(
+                'Flush hoàn tất: tổng=%d, thành công=%d, thất bại=%d.',
+                self::$flushStats['total'],
+                self::$flushStats['success'],
+                self::$flushStats['failed']
+            )
+        );
+
         self::$flushing = false;
+    }
+
+    /**
+     * Thực thi ngay tất cả callback mà không đợi shutdown function.
+     * Dùng cho các trường hợp cần đảm bảo thông báo được gửi trước khi kết thúc request.
+     */
+    public static function flushNow(): void
+    {
+        if (self::$flushing || empty(self::$callbacks)) {
+            return;
+        }
+        // Gọi trực tiếp flush nhưng tắt fastcgi_finish_request để không cắt kết nối sớm
+        $callbacks = self::$callbacks;
+        self::$callbacks = [];
+
+        self::$flushStats = [
+            'total' => count($callbacks),
+            'success' => 0,
+            'failed' => 0,
+            'errors' => [],
+        ];
+
+        if (self::$plugin) {
+            StageChangeHandler::setPlugin(self::$plugin);
+        }
+
+        foreach ($callbacks as $key => $callback) {
+            try {
+                $callback();
+                self::$flushStats['success']++;
+            } catch (\Throwable $e) {
+                self::$flushStats['failed']++;
+                self::$flushStats['errors'][] = [
+                    'key' => $key,
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                ];
+                self::debug('Lỗi dispatcher flushNow [' . $key . ']: ' . $e->getMessage());
+                if (class_exists('ActivityLogger')) {
+                    ActivityLogger::logError(
+                        'DispatcherFlushNow',
+                        'Lỗi callback flushNow [' . $key . ']: ' . $e->getMessage(),
+                        0,
+                        $e
+                    );
+                }
+            }
+        }
+
+        self::debug(
+            sprintf(
+                'FlushNow hoàn tất: tổng=%d, thành công=%d, thất bại=%d.',
+                self::$flushStats['total'],
+                self::$flushStats['success'],
+                self::$flushStats['failed']
+            )
+        );
+    }
+
+    /**
+     * Trả về thống kê flush lần gần nhất.
+     * @return array ['total'=>int, 'success'=>int, 'failed'=>int, 'errors'=>array]
+     */
+    public static function getFlushStats(): array
+    {
+        return self::$flushStats;
     }
 
     private static function defer($plugin, string $key, callable $callback): void
