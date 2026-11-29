@@ -17,12 +17,12 @@ Plugin tích hợp thông báo Zalo tự động cho hệ thống **Open Journal
 ## 🚀 Tính năng chính
 - **Thông báo sự kiện biên tập tự động:** Gửi tin Zalo ngay khi có bài nộp mới, ra quyết định biên tập, mời phản biện, phản biện nộp đánh giá, xuất bản hoặc hủy xuất bản bài báo.
 - **Tích hợp đồng bộ 6 tab tại `Settings → Website`:**
-  1. `Cấu hình Zalo API`: Nhập Gateway URL, Bot ID & API Key do gateway cấp.
-  2. `Cài đặt Nhóm Zalo`: Quản lý danh sách nhận tin theo nhóm (Tổng biên tập, Thư ký...).
-  3. `Mẫu tin Zalo`: Soạn thảo và tùy biến mẫu tin gửi cho BTV, Phản biện viên, Tác giả.
-  4. `Zalo Activity Log`: Giám sát nhật ký hoạt động với thanh KPI ngang tinh gọn.
-  5. `Nhắc phản biện`: Dashboard theo dõi hạn và gửi tin nhắc phản biện 1-click.
-  6. `Hàng đợi & Thử lại`: Outbox Dashboard theo dõi và gửi lại các tin nhắn lỗi.
+  1. `Zalo Activity Log`: Giám sát nhật ký hoạt động với thanh KPI ngang tinh gọn.
+  2. `Nhắc phản biện`: Dashboard theo dõi hạn và gửi tin nhắc phản biện 1-click.
+  3. `Hàng đợi & Thử lại`: Outbox Dashboard theo dõi và gửi lại các tin nhắn lỗi.
+  4. `Cấu hình Zalo API`: Nhập Gateway URL, Bot ID & API Key do gateway cấp.
+  5. `Cài đặt Nhóm Zalo`: Quản lý danh sách nhận tin theo nhóm (Tổng biên tập, Thư ký...).
+  6. `Mẫu tin Zalo`: Soạn thảo và tùy biến mẫu tin gửi cho BTV, Phản biện viên, Tác giả.
 - **Gửi tin trực tiếp & Outbox Retry:** Gửi tin tức thì qua API; nếu lỗi mạng, hệ thống tự động đưa vào hàng đợi Outbox và thử lại theo cơ chế giãn cách số mũ (Exponential Backoff, tối đa 5 lần).
 - **An toàn & Phân quyền:** Chỉ Quản lý tạp chí và Admin mới có quyền truy cập; CSRF token; API key được che giấu.
 
